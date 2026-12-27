@@ -1,5 +1,6 @@
+
 {
-  "name": "hirakjyoti-react-portfolio",
+  "name": "hirakjyoti-portfolio",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,10 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
     "react": "latest",
     "react-dom": "latest"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@vitejs/plugin-react": "latest",
+    "vite": "latest"
+  }
 }

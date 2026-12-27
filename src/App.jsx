@@ -1,238 +1,389 @@
 
-import React, { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import portfolioMarkup from './portfolioMarkup';
 
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import Skills from './components/Skills';
-import Projects from './components/Projects';
-import Education from './components/Education';
-import Contact from './components/Contact';
-import JingleButton from './components/JingleButton';
+export default function App() {
+  const pageRef = useRef(null);
 
-const STACK =
-  'HTML · CSS · JavaScript · React · Vite · Node.js · Express · MongoDB · Supabase · React Native · Flutter · Python · C · Git · ';
-
-function Snowfall() {
   useEffect(() => {
-    const canvas = document.getElementById('snow');
+    const root = pageRef.current;
+    if (!root) return;
 
-    if (!canvas) return undefined;
+    const $ = (selector) => root.querySelector(selector);
+    const $$ = (selector) => root.querySelectorAll(selector);
 
-    const context = canvas.getContext('2d');
-
-    if (!context) return undefined;
-
-    const reducedMotion = window.matchMedia(
+    const calm = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    if (reducedMotion) return undefined;
+    let animationFrame = 0;
+    let boost = 0;
+    let lastScroll = window.scrollY;
+    let typingTimer;
+    let burstFrame = 0;
+
+    // INTRO OVERLAY
+    const intro = $('#intro');
+    const skip = $('#skip');
+
+    const closeIntro = () => {
+      intro?.classList.add('done');
+    };
+
+    skip?.addEventListener('click', closeIntro);
+
+    if (calm) closeIntro();
+
+    const introTimer = window.setTimeout(closeIntro, 5050);
+
+    // SCROLL REVEAL ANIMATIONS
+    const revealElements = $$(
+      'section, section h1, section h2, section h3, section p, section .card, section li, section .skill-group, section .contact-item, section .project-card'
+    );
+
+    revealElements.forEach((element, index) => {
+      element.classList.add('scroll-reveal');
+      element.style.setProperty(
+        '--reveal-delay',
+        `${(index % 5) * 90}ms`
+      );
+
+      if (calm) {
+        element.classList.add('is-visible');
+      }
+    });
+
+    let revealObserver;
+
+    if (!calm && 'IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            } else {
+              entry.target.classList.remove('is-visible');
+            }
+          });
+        },
+        {
+          threshold: 0.12,
+          rootMargin: '0px 0px -40px 0px',
+        }
+      );
+
+      revealElements.forEach((element) => {
+        revealObserver.observe(element);
+      });
+    } else {
+      revealElements.forEach((element) => {
+        element.classList.add('is-visible');
+      });
+    }
+
+    // STARFIELD BACKGROUND
+    const canvas = $('#space');
+    const ctx = canvas?.getContext('2d');
 
     let width = 0;
     let height = 0;
-    let flakes = [];
-    let frameId;
+
+    const stars = Array.from(
+      {
+        length: window.innerWidth < 600 ? 110 : 220,
+      },
+      () => ({
+        angle: Math.random() * Math.PI * 2,
+        radius: Math.random(),
+        velocity: 0.4 + Math.random(),
+        orange: Math.random() < 0.2,
+      })
+    );
 
     const resize = () => {
+      if (!canvas || !ctx) return;
+
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
 
-      flakes = Array.from(
-        { length: Math.min(40, Math.round(width / 30)) },
-        () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: Math.random() * 2.2 + 0.7,
-          v: Math.random() * 0.7 + 0.3,
-          p: Math.random() * 6,
-        })
-      );
+      if (calm) drawStars();
     };
 
-    const draw = () => {
-      context.clearRect(0, 0, width, height);
-      context.fillStyle = '#eaf7ff';
+    const drawStars = () => {
+      if (!ctx) return;
 
-      flakes.forEach((flake) => {
-        flake.y += flake.v;
-        flake.p += 0.012;
-        flake.x += Math.sin(flake.p) * 0.4;
+      ctx.clearRect(0, 0, width, height);
 
-        if (flake.y > height) {
-          flake.y = -4;
-          flake.x = Math.random() * width;
-        }
+      const radius = Math.hypot(width, height) / 2;
 
-        context.globalAlpha = 0.35 + flake.r / 6;
+      [
+        [0.15, 0.2, '#0e6f8a55'],
+        [0.85, 0.75, '#8a3f0e44'],
+      ].forEach(([px, py, color]) => {
+        const gradient = ctx.createRadialGradient(
+          width * px,
+          height * py,
+          0,
+          width * px,
+          height * py,
+          radius
+        );
 
-        context.beginPath();
-        context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-        context.fill();
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, '#0000');
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
       });
 
-      context.globalAlpha = 1;
-      frameId = requestAnimationFrame(draw);
+      stars.forEach((star) => {
+        const distance = star.radius * star.radius * radius;
+
+        const length =
+          2 + star.radius * star.radius * (14 + boost * 3);
+
+        ctx.strokeStyle = star.orange
+          ? '#ff9a3d'
+          : '#aeeaff';
+
+        ctx.globalAlpha = Math.min(1, star.radius * 1.3);
+        ctx.lineWidth = 0.6 + star.radius * 1.4;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          width / 2 + Math.cos(star.angle) * distance,
+          height / 2 + Math.sin(star.angle) * distance
+        );
+
+        ctx.lineTo(
+          width / 2 +
+            Math.cos(star.angle) * (distance + length),
+          height / 2 +
+            Math.sin(star.angle) * (distance + length)
+        );
+
+        ctx.stroke();
+
+        if (!calm) {
+          star.radius +=
+            0.0016 * star.velocity * (1 + boost);
+
+          if (star.radius > 1) {
+            star.radius = 0.05;
+            star.angle = Math.random() * Math.PI * 2;
+          }
+        }
+      });
+
+      ctx.globalAlpha = 1;
+      boost *= 0.92;
+
+      if (!calm) {
+        animationFrame = window.requestAnimationFrame(drawStars);
+      }
     };
 
     resize();
 
+    if (!calm) drawStars();
+
     window.addEventListener('resize', resize);
-    draw();
 
-    return () => {
-      window.removeEventListener('resize', resize);
-      cancelAnimationFrame(frameId);
-    };
-  }, []);
+    // INTRO BURST ANIMATION
+    const burst = $('#burst');
+    const burstCtx = burst?.getContext('2d');
 
-  return <canvas id="snow" aria-hidden="true" />;
-}
+    if (burst && burstCtx && !calm) {
+      const w = (burst.width = window.innerWidth);
+      const h = (burst.height = window.innerHeight);
 
-function PortfolioEffects() {
-  useEffect(() => {
-    const tape = document.getElementById('tape');
+      const started = performance.now();
 
-    if (tape) {
-      tape.textContent = STACK + STACK;
+      const particles = Array.from(
+        { length: w < 600 ? 110 : 220 },
+        (_, i) => ({
+          angle: Math.random() * Math.PI * 2,
+          velocity: 0.15 + Math.random(),
+          color: [
+            '#35e0ff',
+            '#ff9a3d',
+            '#ffffff',
+          ][i % 3],
+          size: 1 + Math.random() * 2,
+        })
+      );
+
+      const frame = (now) => {
+        if (!intro || intro.classList.contains('done')) {
+          return;
+        }
+
+        const t = (now - started) / 1000 - 0.15;
+
+        burstCtx.clearRect(0, 0, w, h);
+
+        if (t > 0) {
+          const k = 1 - Math.exp(-t * 2.2);
+          const maxRadius = Math.max(w, h) * 0.6;
+
+          burstCtx.globalAlpha = Math.max(0, 1 - t / 2.8);
+
+          particles.forEach((p) => {
+            const d = maxRadius * p.velocity * k;
+
+            const x =
+              w / 2 + Math.cos(p.angle) * d;
+
+            const y =
+              h / 2 +
+              Math.sin(p.angle) * d +
+              t * t * 14 * p.velocity;
+
+            burstCtx.strokeStyle = p.color;
+            burstCtx.lineWidth = p.size;
+
+            burstCtx.beginPath();
+            burstCtx.moveTo(x, y);
+
+            burstCtx.lineTo(
+              x -
+                Math.cos(p.angle) * (4 + 40 * (1 - k)),
+              y -
+                Math.sin(p.angle) * (4 + 40 * (1 - k))
+            );
+
+            burstCtx.stroke();
+          });
+        }
+
+        burstFrame = window.requestAnimationFrame(frame);
+      };
+
+      burstFrame = window.requestAnimationFrame(frame);
     }
 
-    const terminal = document.getElementById('term');
+    // SCROLL PROGRESS
+    const progress = $('#bar');
 
-    // Actual line breaks are used here.
-    const terminalText = `$ whoami
-Hirakjyoti Das
-$ cat stack.txt
-React, Node.js, Express, MongoDB
-$ cat learning.txt
-React Native, Flutter
-$ `;
+    const onScroll = () => {
+      boost = Math.min(
+        14,
+        boost + Math.abs(window.scrollY - lastScroll) / 40
+      );
 
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
+      lastScroll = window.scrollY;
+
+      const max =
+        document.documentElement.scrollHeight -
+        window.innerHeight;
+
+      if (progress) {
+        progress.style.transform = `scaleX(${
+          max > 0 ? window.scrollY / max : 0
+        })`;
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, {
+      passive: true,
+    });
+
+    // CARD TILT EFFECT
+    const cards = $$('.card');
+
+    const supportsHover = window.matchMedia(
+      '(hover: hover)'
     ).matches;
 
-    let timeout;
+    const moveCard = (event) => {
+      const card = event.currentTarget;
+      const rect = card.getBoundingClientRect();
+
+      card.style.transform = `perspective(800px)
+        rotateY(${
+          ((event.clientX - rect.left) / rect.width - 0.5) * 7
+        }deg)
+        rotateX(${
+          (0.5 - (event.clientY - rect.top) / rect.height) * 7
+        }deg)`;
+    };
+
+    const resetCard = (event) => {
+      event.currentTarget.style.transform = '';
+    };
+
+    if (!calm && supportsHover) {
+      cards.forEach((card) => {
+        card.addEventListener('pointermove', moveCard);
+        card.addEventListener('pointerleave', resetCard);
+      });
+    }
+
+    // TERMINAL TYPING EFFECT
+    const terminal = $('#term');
+
+    const terminalText =
+      '$ whoami\n' +
+      'Hirakjyoti Das\n' +
+      '$ cat stack.txt\n' +
+      'React, Node.js, Express, MongoDB\n' +
+      '$ cat learning.txt\n' +
+      'React Native, Flutter\n' +
+      '$ ';
 
     if (terminal) {
-      if (reducedMotion) {
+      if (calm) {
         terminal.textContent = terminalText;
       } else {
         let index = 0;
 
         const type = () => {
-          index += 1;
-
-          terminal.textContent = terminalText.slice(0, index);
+          terminal.textContent = terminalText.slice(
+            0,
+            ++index
+          );
 
           if (index < terminalText.length) {
-            timeout = setTimeout(
+            typingTimer = window.setTimeout(
               type,
-              terminalText[index - 1] === '\n' ? 350 : 45
+              terminalText[index - 1] === '\n' ? 300 : 40
             );
           }
         };
 
-        type();
+        typingTimer = window.setTimeout(type, 4800);
       }
     }
 
-    let observer;
-
-    if ('IntersectionObserver' in window && !reducedMotion) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.animate(
-                [
-                  {
-                    opacity: 0,
-                    transform: 'translateY(30px) scale(.96)',
-                    filter: 'blur(8px) brightness(2)',
-                  },
-                  {
-                    opacity: 1,
-                    transform: 'none',
-                    filter: 'none',
-                  },
-                ],
-                {
-                  duration: 900,
-                  easing: 'ease-out',
-                }
-              );
-
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.15 }
-      );
-
-      document.querySelectorAll('.card').forEach((card) => {
-        observer.observe(card);
-      });
-    }
-
+    // CLEANUP
     return () => {
-      clearTimeout(timeout);
+      window.clearTimeout(introTimer);
+      window.clearTimeout(typingTimer);
 
-      if (observer) {
-        observer.disconnect();
-      }
+      window.cancelAnimationFrame(animationFrame);
+      window.cancelAnimationFrame(burstFrame);
+
+      revealObserver?.disconnect();
+
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll);
+
+      skip?.removeEventListener('click', closeIntro);
+
+      cards.forEach((card) => {
+        card.removeEventListener('pointermove', moveCard);
+        card.removeEventListener('pointerleave', resetCard);
+      });
     };
   }, []);
 
-  return null;
-}
-
-export default function App() {
   return (
-    <>
-      <Snowfall />
-
-      <JingleButton />
-
-      <Navbar />
-
-      <Hero />
-
-      <div className="tape" aria-hidden="true">
-        <div id="tape" />
-      </div>
-
-      <main className="wrap">
-        <section id="about">
-          <h2>About me</h2>
-
-          <p className="mute" style={{ maxWidth: '65ch' }}>
-            I like knowing what happens after someone clicks a button: how
-            the request reaches the server, where the data goes and how the
-            answer comes back. That curiosity has me working across the
-            whole path, with React on the front end, Node.js and Express
-            on the back end, and MongoDB or Supabase for data. I'm a
-            Computer Science &amp; Technology diploma student at Alipurduar
-            Damanpur Government Polytechnic, now extending those skills to
-            mobile with React Native and Flutter. I'm looking for a team
-            where I can contribute, ask good questions and grow as a
-            developer.
-          </p>
-        </section>
-
-        <Skills />
-
-        <Projects />
-
-        <Education />
-
-        <Contact />
-      </main>
-
-      <footer className="wrap">
-        © 2026 Hirakjyoti Das
-      </footer>
-
-      <PortfolioEffects />
-    </>
+    <div
+      ref={pageRef}
+      dangerouslySetInnerHTML={{
+        __html: portfolioMarkup,
+      }}
+    />
   );
 }
